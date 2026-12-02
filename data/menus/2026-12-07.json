@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "weekStart": "2026-12-07",
+  "importedAt": "2026-12-02T10:48:23.000Z",
+  "source": {
+    "kind": "email-pdf",
+    "label": "PDF z e-mailu Galaxie",
+    "receivedAt": "2026-12-01T11:05:28.000Z"
+  },
+  "days": [
+    {
+      "date": "2026-12-07",
+      "label": "Pondelok 7. 12. 2026",
+      "soup": {
+        "name": "Francúzska",
+        "weight": ""
+      },
+      "meals": [
+        {
+          "code": "A",
+          "name": "Pravé talianske rizoto",
+          "weight": "350 g"
+        },
+        {
+          "code": "B",
+          "name": "Kuracie soté na mexický spôsob, ryža",
+          "weight": "130/200 g"
+        },
+        {
+          "code": "C",
+          "name": "Domáce pečené kysnuté buchty",
+          "weight": "350 g"
+        },
+        {
+          "code": "D",
+          "name": "Vyprážaný bravčový rezeň v pivnom cestíčku, zemiaková kaša",
+          "weight": "120/240 g"
+        }
+      ],
+      "extra": {
+        "name": "Čalamáda",
+        "weight": "120 g",
+        "price": "1.00 €"
+      }
+    },
+    {
+      "date": "2026-12-08",
+      "label": "Utorok 8. 12. 2026",
+      "soup": {
+        "name": "Šošovicová kyslá",
+        "weight": ""
+      },
+      "meals": [
+        {
+          "code": "A",
+          "name": "Morčací stroganov, basmati ryža (kokosové mlieko, šampiňóny, kys. uhorka)",
+          "weight": "130/220 g"
+        },
+        {
+          "code": "B",
+          "name": "Bravčový perkelt, cestovina",
+          "weight": "130/240 g"
+        },
+        {
+          "code": "C",
+          "name": "Špenátový prívarok s vajíčkom, puč. masl. zemiaky",
+          "weight": "440 g"
+        },
+        {
+          "code": "D",
+          "name": "Hovársky kurací plátok, ryža (šunka, syr, broskyňa)",
+          "weight": "120/200 g"
+        }
+      ],
+      "extra": {
+        "name": "Ovocný kompót",
+        "weight": "120 g",
+        "price": "1.00 €"
+      }
+    },
+    {
+      "date": "2026-12-09",
+      "label": "Streda 9. 12. 2026",
+      "soup": {
+        "name": "Hovädzí vývar s rezancami",
+        "weight": ""
+      },
+      "meals": [
+        {
+          "code": "A",
+          "name": "Br. panenka na bylinkách, 1/2peč. batáty/ 1/2ryža",
+          "weight": "130/230 g"
+        },
+        {
+          "code": "B",
+          "name": "Kuracie rezančeky ,,gyros\", ryža",
+          "weight": "130/200 g"
+        },
+        {
+          "code": "C",
+          "name": "Domáce palacinky plnené tvarohom a ovocím",
+          "weight": "350 g"
+        },
+        {
+          "code": "D",
+          "name": "Znojemské hovädzie ragú, tarhoňa",
+          "weight": "130/240 g"
+        }
+      ],
+      "extra": {
+        "name": "Červená repa",
+        "weight": "120 g",
+        "price": "1.00 €"
+      }
+    },
+    {
+      "date": "2026-12-10",
+      "label": "Štvrtok 10. 12. 2026",
+      "soup": {
+        "name": "Kapustnica",
+        "weight": ""
+      },
+      "meals": [
+        {
+          "code": "A",
+          "name": "Kuracie soté so šampiňónmi a zeleninou, ryža",
+          "weight": "130/220 g"
+        },
+        {
+          "code": "B",
+          "name": "Pikantné bravčové soté, 1/2 ryža 1/2 zemiaková placka",
+          "weight": "130/240 g"
+        },
+        {
+          "code": "C",
+          "name": "Bryndzové halušky so slaninkou",
+          "weight": "440 g"
+        },
+        {
+          "code": "D",
+          "name": "Bravčová fašírka, zemiaková kaša",
+          "weight": "120/240 g"
+        }
+      ],
+      "extra": {
+        "name": "Uhorka",
+        "weight": "120 g",
+        "price": "1.00 €"
+      }
+    },
+    {
+      "date": "2026-12-11",
+      "label": "Piatok 11. 12. 2026",
+      "soup": {
+        "name": "Paradajková s cestovinou",
+        "weight": ""
+      },
+      "meals": [
+        {
+          "code": "A",
+          "name": "Cestoviny so špenátovým pestom a kuracím mäskom",
+          "weight": "350 g"
+        },
+        {
+          "code": "B",
+          "name": "Vyprážané rybie filé, varené zemiaky",
+          "weight": "130/200 g"
+        },
+        {
+          "code": "C",
+          "name": "Zemiakové slivkové pirohy (mak, maslo)",
+          "weight": "350 g"
+        },
+        {
+          "code": "D",
+          "name": "Segedínsky guľáš, domáca parená knedľa",
+          "weight": "130/180 g"
+        }
+      ],
+      "extra": {
+        "name": "Zeleninový šalát",
+        "weight": "120 g",
+        "price": "1.00 €"
+      }
+    }
+  ]
+}
