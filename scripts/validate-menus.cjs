@@ -12,7 +12,9 @@ function validatePublishedMenus() {
   const documents = readPublishedMenus(path.join(root, 'data/menus'));
   for (const document of documents) {
     assertPdf(path.join(root, 'frontend/public/menus', `${document.weekStart}.pdf`));
-    console.log(`${document.weekStart}: 5 days, 20 meals, source PDF present.`);
+    const mealCount = document.days.reduce((sum, day) => sum + day.meals.length, 0);
+    const closedCount = document.days.filter(day => day.closed).length;
+    console.log(`${document.weekStart}: ${document.days.length} dated days, ${mealCount} meals, ${closedCount} explicitly closed, source PDF present.`);
   }
   return documents;
 }

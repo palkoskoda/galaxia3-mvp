@@ -1,7 +1,7 @@
-import type { MenuDay } from './menu-parser.mjs';
+import type { MenuDay, MenuMeal } from './menu-parser.mjs';
 export type MealCode = 'A' | 'B' | 'C' | 'D';
 export type Selections = Record<string, Partial<Record<MealCode, number>>>;
-export interface OrderInput { weekStart: string; profile: { name: string; address: string; email: string }; selections: Selections; note: string; sendAt: string | null }
+export interface OrderInput { weekStart: string; profile: { name: string; address: string; email: string }; selections: Selections; note: string; sendAt: string | null; mealIdentities?: Record<string, Partial<Record<MealCode, string>>> }
 export const MEAL_CODES: MealCode[];
 export const LOCKED_STATUSES: string[];
 export class OrderError extends Error { status: number; constructor(message: string, status?: number) }
@@ -17,3 +17,7 @@ export function validateForDelivery(order: OrderInput, days: MenuDay[], now?: Da
 export function formatDate(date: string): string;
 export function formatOrderEmail(order: OrderInput, origin: string): {subject:string;text:string};
 export function constantTimeEqual(first: unknown, second: unknown): boolean;
+
+export function mealIdentity(meal: MenuMeal): string;
+export function selectionIssues(order: OrderInput, menuDays: MenuDay[], now?: Date): { date: string; code: MealCode; message: string; canConfirm: boolean }[];
+export function prepareOrderEmail(order: OrderInput, origin: string, menuDays: MenuDay[], stale?: boolean, now?: Date): {subject:string;text:string};

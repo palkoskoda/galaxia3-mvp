@@ -110,7 +110,7 @@ function createMenuLoader({ fetchImpl, now }) {
     }
     if (response.url) allowedMenuUrl(response.url);
     const days = parseMenuHtml(await boundedHtml(response));
-    if (!days.length) throw new Error('No complete menu days found');
+    if (!days.length) throw new Error('No published menu days found');
     cache = { days, fetchedAt: new Date(now()).toISOString(), timestamp: now() };
     refreshFailed = false;
     return { days: cache.days, fetchedAt: cache.fetchedAt, stale: false };

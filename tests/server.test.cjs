@@ -108,13 +108,14 @@ test('menu endpoint preserves real published dates, A-D, gram amounts and only a
   const response = await fetch(app.origin + '/api/menu?url=http://private.invalid');
   assert.equal(response.status, 200);
   const menu = await response.json();
-  assert.deepEqual(menu.days.map((day) => day.date), ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23']);
-  assert.equal(menu.days[0].soup.name, 'Paradajková s cestovinou');
-  assert.deepEqual(menu.days[0].meals.map((meal) => meal.code), ['A', 'B', 'C', 'D']);
-  assert.equal(menu.days[0].meals[0].name, 'Zeleninové rizoto s tuniakom');
-  assert.equal(menu.days[0].meals[0].weight, '350g');
-  assert.equal(menu.days[0].extra.price, '1.00 €');
-  assert.equal(menu.days[0].meals[0].price, undefined);
+  assert.deepEqual(menu.days.map((day) => day.date), ['2026-10-13','2026-10-14','2026-10-15','2026-10-16','2026-10-19','2026-10-20','2026-10-21','2026-10-22','2026-10-23']);
+  const monday = menu.days.find(day => day.date === '2026-10-19');
+  assert.equal(monday.soup.name, 'Paradajková s cestovinou');
+  assert.deepEqual(monday.meals.map((meal) => meal.code), ['A', 'B', 'C', 'D']);
+  assert.equal(monday.meals[0].name, 'Zeleninové rizoto s tuniakom');
+  assert.equal(monday.meals[0].weight, '350g');
+  assert.equal(monday.extra.price, '1.00 €');
+  assert.equal(monday.meals[0].price, undefined);
   assert.equal(menu.fetchedAt, '2026-10-19T10:00:00.000Z'); assert.equal(menu.stale, false);
 });
 
@@ -175,11 +176,47 @@ test('upstream foreign redirects are rejected before contacting another host', a
   assert.equal(response.status, 503); assert.equal((await response.json()).stale, true); assert.equal(calls, 1);
 });
 
-test('parser skips incomplete days and removes executable markup and invalid numeric entities safely', async () => {
+test('parser accepts fewer meals and removes executable markup and invalid numeric entities safely', async () => {
   const fixture = await fixturePromise;
-  const incomplete = fixture.replace(/<tr>\s*<td class="menu_caption">C<\/td>[\s\S]*?Domáce pečené buchty[\s\S]*?<\/tr>/, '');
-  assert.equal(parseMenuHtml(incomplete).some((day) => day.date === '2026-10-19'), false);
+  const incomplete = fixture.replace(/<tr>\s*<td class="menu_caption">C<\/td>\s*<td class="menu_food_name">Domáce pečené buchty[\s\S]*?<\/tr>/, '');
+  assert.deepEqual(parseMenuHtml(incomplete).find(day => day.date === '2026-10-19').meals.map(meal=>meal.code), ['A','B','D']);
   const safe = parseMenuHtml(fixture.replace('Zeleninové rizoto s tuniakom', 'A &amp; B &#99999999;<script>alert(1)</script><style>bad</style><img src=x onerror=alert(2)>'));
-  assert.equal(safe[0].meals[0].name, 'A & B \ufffd');
-  assert.doesNotMatch(safe[0].meals[0].name, /alert|script|img|bad/);
+  assert.equal(safe.find(day => day.date === '2026-10-19').meals[0].name, 'A & B \ufffd');
+  assert.doesNotMatch(safe.find(day => day.date === '2026-10-19').meals[0].name, /alert|script|img|bad/);
+});
+
+function htmlDay(date,codes,notice='') {
+  return `<div class="menu-day" datum_obedneho_menu="${date}"><div class="day-header">${date}</div><table>${codes.length?'<tr><td>Polievka</td><td>Vývar</td></tr>':''}${codes.map(([code,name])=>`<tr><td>${code}</td><td>${name}</td></tr>`).join('')}${notice?'<tr><td colspan="2">'+notice+'</td></tr>':''}</table></div>`;
+}
+const choices=[['A','Stehno'],['B','Rezance'],['C','Rezeň'],['D','Guláš']];
+const januaryHtml = '<div id="obedne-menu">'+[
+  ...['2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18'].map(date=>htmlDay(date,choices)),
+  htmlDay('2026-12-21',choices),
+  htmlDay('2026-12-22',choices.slice(0,3)),
+  htmlDay('2026-12-23',[],'Veselé Vianoce'),
+  htmlDay('2026-12-24',[],'Zatvorené'),
+  htmlDay('2027-01-04',[...choices.slice(0,3),['D','—']]),
+  ...['2027-01-05','2027-01-06','2027-01-07','2027-01-08'].map(date=>htmlDay(date,choices)),
+].join('')+'</div>';
+
+test('HTTP web fallback exposes Christmas and January A-C days even with an older complete week',async t=>{
+  const app=await setup(t,{fetchImpl:async()=>htmlResponse(januaryHtml)});
+  const response=await fetch(app.origin+'/api/menu');
+  assert.equal(response.status,200);
+  const {days}=await response.json();
+  assert.deepEqual(days.find(day=>day.date==='2026-12-22').meals.map(meal=>meal.code),['A','B','C']);
+  assert.deepEqual(days.filter(day=>day.date.startsWith('2027-01')).map(day=>day.date),['2027-01-04','2027-01-05','2027-01-06','2027-01-07','2027-01-08']);
+  assert.deepEqual(days.find(day=>day.date==='2027-01-04').meals.map(meal=>meal.code),['A','B','C']);
+  assert.equal(days.find(day=>day.date==='2027-01-04').meals[0].fit,undefined);
+  assert.equal(days.find(day=>day.date==='2026-12-23'),undefined,'A greeting alone is not proof of closure');
+  assert.deepEqual(days.find(day=>day.date==='2026-12-24'),{date:'2026-12-24',label:'2026-12-24',closed:true,soup:null,meals:[]});
+});
+
+test('rejects duplicate meal codes and duplicate dates, allows an alternate single meal and explicit FIT',()=>{
+  const html='<div id="obedne-menu">'+htmlDay('2027-01-04',[['A','a'],['A','b']])+htmlDay('2027-01-05',[['B','b']])+htmlDay('2027-01-05',[['B','c']])+htmlDay('2027-01-06',[['D','Guláš']])+htmlDay('2027-01-07',[['A','FIT Kuracie']])+'</div>';
+  const days=parseMenuHtml(html);
+  assert.deepEqual(days.map(day=>day.date),['2027-01-06','2027-01-07']);
+  assert.deepEqual(days[0].meals.map(meal=>meal.code),['D']);
+  assert.equal(days[1].meals[0].fit,true);
+  assert.equal(days[1].meals[0].name,'Kuracie');
 });

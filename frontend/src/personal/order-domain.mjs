@@ -111,7 +111,7 @@ export function validateForDelivery(order, menuDays, now = new Date(), scheduled
   for (const selected of selectedMeals(order)) {
     const day = menuDays.find((item) => item.date === selected.date);
     const meal = day?.meals.find((item) => item.code === selected.code);
-    if (!meal?.name) throw new OrderError(`Menu na ${formatDate(selected.date)} ešte nie je zverejnené.`, 409);
+    if (!meal?.name || day.closed) throw new OrderError(`Jedlo ${selected.code} na ${formatDate(selected.date)} nie je v aktuálnej ponuke.`, 409);
     const deadline = mealDeadline(selected.date, selected.code);
     if (now >= deadline) throw new OrderError(`Termín objednania jedla ${selected.code} na ${formatDate(selected.date)} už uplynul.`, 409);
     if (scheduled && sendAt && sendAt >= deadline) {
@@ -120,6 +120,37 @@ export function validateForDelivery(order, menuDays, now = new Date(), scheduled
     snapshot.push({ date: selected.date, code: selected.code, name: meal.name, weight: meal.weight ?? '' });
   }
   return JSON.stringify(snapshot);
+}
+
+// Store what was actually selected, not just its letter: the provider may
+// publish a correction under the same date and code.
+export function mealIdentity(meal) {
+  return JSON.stringify([meal.name.trim().replace(/\s+/g,' '), (meal.weight ?? '').replace(/\s+/g,'')]);
+}
+
+export function selectionIssues(order, menuDays, now = new Date()) {
+  return selectedMeals(order).flatMap(({date, code}) => {
+    const day = menuDays.find(item => item.date === date);
+    const meal = day?.meals.find(item => item.code === code);
+    const prefix = `${formatDate(date)} · ${code}`;
+    if (!meal?.name || day.closed) return [{date, code, message: `${prefix}: jedlo už nie je v ponuke.`, canConfirm: false}];
+    if (now >= mealDeadline(date, code)) return [{date, code, message: `${prefix}: termín objednania uplynul.`, canConfirm: false}];
+    const saved = order.mealIdentities?.[date]?.[code];
+    if (saved !== mealIdentity(meal)) return [{date, code, message: `${prefix}: ${saved ? 'ponuka sa zmenila' : 'starší uložený výber'} — potvrď aktuálne jedlo „${meal.name}“.`, canConfirm: true}];
+    return [];
+  });
+}
+
+/** Same validation for preview, clipboard and Gmail; no direct sending. */
+export function prepareOrderEmail(order, origin, menuDays, stale = false, now = new Date()) {
+  if (stale) throw new OrderError('Pred prípravou e-mailu obnov jedálny lístok.', 409);
+  validateForDelivery(order, menuDays, now);
+  const issue = selectionIssues(order, menuDays, now)[0];
+  if (issue) throw new OrderError(issue.message, 409);
+  if (!order.profile.name.trim() || !order.profile.address.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(order.profile.email)) {
+    throw new OrderError('Doplň údaje doručenia.');
+  }
+  return formatOrderEmail(order, origin);
 }
 
 export function formatDate(date) {

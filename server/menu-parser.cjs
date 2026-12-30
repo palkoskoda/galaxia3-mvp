@@ -1,6 +1,6 @@
 /**
  * Parse the public Galaxia lunch-menu HTML without a DOM dependency.
- * Invalid/incomplete menu days are skipped deliberately (fail closed).
+ * Keep only explicitly named meals; incomplete offerings are legitimate.
  */
 
 const CODES = ['A', 'B', 'C', 'D'];
@@ -64,12 +64,20 @@ function parseDay(block, date) {
       const code = caption.match(/^([ABCD])\b/i)?.[1]?.toUpperCase();
       if (code) {
         if (meals.has(code)) duplicateMeal = true;
-        meals.set(code, { code, name: value.name.replace(/^FIT\s+/i, '').trim(), weight: value.weight });
+        const name = value.name.replace(/^FIT\s+/i, '').trim();
+        const fit = /\bFIT\b/i.test(caption) || /^FIT\s+/i.test(value.name);
+        meals.set(code, { code, name, weight: value.weight, ...(fit ? { fit: true } : {}) });
       }
     }
   }
-  if (!soup?.name || duplicateMeal || CODES.some((code) => !meals.get(code)?.name) || meals.size !== 4) return null;
-  return { date, label, soup, meals: CODES.map((code) => meals.get(code)), ...(extra ? { extra } : {}) };
+  if (duplicateMeal) return null;
+  const offered = CODES.map((code) => meals.get(code)).filter((meal) => meal?.name && !/^[-–—]+$/.test(meal.name));
+  if (!offered.length) {
+    // A greeting or missing day alone is not evidence that the restaurant is closed.
+    if (/(?:^|\s)(?:zatvorené|nevaríme|nerozvážame)(?=\s|[.!,:;]|$)/iu.test(rows.map(row => textContent(row[1])).join(" "))) return { date, label, closed: true, soup: null, meals: [] };
+    return null;
+  }
+  return { date, label, soup: soup?.name ? soup : null, meals: offered, ...(extra?.name ? { extra } : {}) };
 }
 
 function parseMenuHtml(html) {
@@ -89,23 +97,11 @@ function parseMenuHtml(html) {
     const day = parseDay(scope.slice(start, end), date);
     if (day) days.push(day);
   });
-  days.sort((a, b) => a.date.localeCompare(b.date));
-  // The public page keeps the previous and current work week together. Select
-  // the newest complete Monday-Friday block; never shift or fabricate dates.
-  const completeBlocks = days.filter((day) => {
-    const start = new Date(`${day.date}T00:00:00Z`);
-    return start.getUTCDay() === 1 && [1, 2, 3, 4].every((offset) =>
-      days.some((candidate) => candidate.date === new Date(start.getTime() + offset * 86400000).toISOString().slice(0, 10)));
-  });
-  if (completeBlocks.length) {
-    const monday = completeBlocks.at(-1).date;
-    const start = new Date(`${monday}T00:00:00Z`);
-    return days.filter((day) => {
-      const delta = (new Date(`${day.date}T00:00:00Z`) - start) / 86400000;
-      return delta >= 0 && delta <= 4;
-    });
-  }
-  return days;
+  // Keep every real date, including shortened current weeks alongside older
+  // complete weeks. Duplicate date blocks are ambiguous; never select one by accident.
+  const counts = new Map();
+  for (const match of starts) counts.set(match[1], (counts.get(match[1]) || 0) + 1);
+  return days.filter(day => counts.get(day.date) === 1).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 function menuDayFingerprint(day) {

@@ -1,6 +1,6 @@
 export type Code = 'A' | 'B' | 'C' | 'D';
 export type Profile = { name: string; address: string; email: string };
-export type Draft = { weekStart: string; profile: Profile; selections: Record<string, Partial<Record<Code, number>>>; note: string; sendAt: null };
+export type Draft = { weekStart: string; profile: Profile; selections: Record<string, Partial<Record<Code, number>>>; note: string; sendAt: null; mealIdentities?: Record<string, Partial<Record<Code, string>>> };
 export type LocalOrder = Draft & { id: string; status: 'draft'; revision: number; sentAt: null; lastError: null };
 export type SavedState = { version: 1; profile: Profile; orders: LocalOrder[] };
 export const STORAGE_KEY = 'galaxia:moje-obedy:v1';
@@ -39,7 +39,19 @@ export function decodeState(raw: string | null): SavedState {
         }
       }
     }
-    orders.push({ weekStart: item.weekStart, profile: profile(item.profile), selections, note: typeof item.note === 'string' ? item.note.slice(0, 1000) : '', sendAt: null, id: item.weekStart, status: 'draft', revision: 1, sentAt: null, lastError: null });
+    const mealIdentities: NonNullable<Draft['mealIdentities']> = {};
+    if (item.mealIdentities && typeof item.mealIdentities === 'object') {
+      for (const [day, rawMeals] of Object.entries(item.mealIdentities)) {
+        if (!selections[day] || !rawMeals || typeof rawMeals !== 'object') continue;
+        for (const code of ['A','B','C','D'] as const) {
+          const identity = (rawMeals as Record<string, unknown>)[code];
+          if ((selections[day][code] ?? 0) > 0 && typeof identity === 'string' && identity.length <= 2048) {
+            (mealIdentities[day] ??= {})[code] = identity;
+          }
+        }
+      }
+    }
+    orders.push({ weekStart: item.weekStart, profile: profile(item.profile), selections, mealIdentities, note: typeof item.note === 'string' ? item.note.slice(0, 1000) : '', sendAt: null, id: item.weekStart, status: 'draft', revision: 1, sentAt: null, lastError: null });
   }
   return { version: 1, profile: profile(value.profile), orders };
 }

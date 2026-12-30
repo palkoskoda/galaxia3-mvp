@@ -26,7 +26,9 @@ test('published documents are strictly validated and normalized', () => {
   const duplicate = documentFor('2026-10-26'); duplicate.days[1].date = duplicate.days[0].date;
   assert.throws(() => validateMenuDocument(duplicate));
   const missing = documentFor('2026-10-26'); missing.days[0].meals = missing.days[0].meals.slice(0, 3);
-  assert.throws(() => validateMenuDocument(missing));
+  assert.deepEqual(validateMenuDocument(missing).days[0].meals.map(meal=>meal.code),['A','B','C']);
+  const invalid = documentFor('2026-10-26'); invalid.days[0].meals = [];
+  assert.throws(() => validateMenuDocument(invalid),/explicit closed/);
 });
 
 test('PDF imports allow missing weights and normalize Gmail offsets, but reject invalid dates', () => {
@@ -99,4 +101,28 @@ test('HTTP menu endpoint serves a published PDF when web fetch is unavailable', 
     await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
     fs.rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test('short PDF weeks are accepted with explicit closures, preserve source priority, and never fabricate meals',()=>{
+  const pdf=documentFor('2026-12-21','PDF');
+  pdf.days[1].meals=pdf.days[1].meals.slice(0,3);
+  pdf.days[2]={date:'2026-12-23',label:'Zatvorené',closed:true,soup:null,meals:[]};
+  pdf.days=pdf.days.slice(0,3); // no evidence about Thu/Fri
+  const validated=validateMenuDocument(pdf);
+  assert.equal(validated.days.length,3);
+  assert.deepEqual(validated.days[1].meals.map(meal=>meal.code),['A','B','C']);
+  const web=documentFor('2026-12-21','Web');
+  const combined=combineMenus({days:web.days,stale:false},[validated]);
+  assert.equal(combined.days.length,3,'Website does not revive excluded dates in an authoritative regional PDF week');
+  assert.equal(combined.days[2].closed,true);
+  assert.deepEqual(combined.days[2].meals,[]);
+  assert.equal(combined.weekSources[0].kind,'email-pdf');
+  const wrong=documentFor('2026-12-21');wrong.days[0].date='2026-12-20';
+  assert.throws(()=>validateMenuDocument(wrong),/within/);
+  const malformed=documentFor('2026-12-21');malformed.days[0].closed=true;
+  assert.throws(()=>validateMenuDocument(malformed),/closed/);
+  const duplicate=documentFor('2026-12-21');duplicate.days[0].meals[1].code='A';
+  assert.throws(()=>validateMenuDocument(duplicate),/unique/);
+  const blank=documentFor('2026-12-21');blank.days[0].meals[0].name='—';
+  assert.throws(()=>validateMenuDocument(blank),/Empty meal/);
 });
